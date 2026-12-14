@@ -21,6 +21,9 @@ const STORE_PATTERNS: [StoreId, RegExp][] = [
   ["bestbuy", /best\s*buy|bestbuy/i],
   ["homedepot", /home\s*depot|homedepot/i],
   ["costco", /costco|wholesale\s+corp/i],
+  ["kohls", /\bkohl'?s\b|kohls\.com/i],
+  ["macys", /\bmacy'?s\b|macys\.com/i],
+  ["gap", /old\s*navy|banana\s*republic|gap\.com|\bgap\s+(?:inc|factory|store)\b/i],
   ["target", /\btarget\b|target\.com/i],
 ];
 

@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { STORES, formatDate, openHolidays } from "@/lib/stores";
 import { Message, SetupNotice } from "@/components/notices";
+import { HolidayBanner } from "@/components/holiday-banner";
+import { ShareButton } from "@/components/share-button";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const STEPS = [
   {
@@ -9,17 +13,46 @@ const STEPS = [
   },
   {
     title: "We count down the days",
-    body: "Every store gives a different number of days to claim a lower price. We track each one.",
+    body: "Every store gives a different number of days to claim a lower price. We track each one, holiday windows included.",
   },
   {
     title: "Claim the difference",
-    body: "Before your window closes, we show exactly how to ask that store for your money back.",
+    body: "When the price drops, we email you. Open your Proof Pack and ask the store for your money back.",
   },
 ];
+
+const FEATURES = [
+  { title: "Reads any receipt", body: "Paper receipts, photos and order emails. AI finds the store, date and every item. Photos are never stored." },
+  { title: "Price checks every 6 hours", body: "Where stores allow it, a polite bot rechecks the price and emails you the moment it drops." },
+  { title: "Community Price Radar", body: "When another shopper spots a lower price on the same item, you get an alert too. Anonymous." },
+  { title: "Proof Pack", body: "One page with what you paid, today's price, the difference and the store's policy. Print it or show it on your phone." },
+  { title: "Reminder emails", body: "One email 3 days and 1 day before a window closes. Never twice." },
+  { title: "Free, private, yours", body: "No card needed. Download your data or delete your account in one step." },
+];
+
+const money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+type Stats = { recovered: number; claims: number; tracked: number };
+
+/** Site-wide totals from update 008. Null if the update isn't run yet or totals are too small to show. */
+async function getStats(): Promise<Stats | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("public_stats");
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row) return null;
+    const stats = { recovered: Number(row.recovered), claims: Number(row.claims), tracked: Number(row.tracked) };
+    return stats.tracked >= 25 ? stats : null;
+  } catch {
+    return null;
+  }
+}
 
 export default async function Home(props: PageProps<"/">) {
   const { deleted } = await props.searchParams;
   const stores = STORES.filter((s) => s.windowDays !== null);
+  const stats = await getStats();
 
   return (
     <div>
@@ -27,6 +60,7 @@ export default async function Home(props: PageProps<"/">) {
       {deleted && (
         <Message info="Your account and all your purchases have been deleted. Thanks for trying PriceDrop Buddy." />
       )}
+      <HolidayBanner />
 
       {/* Hero */}
       <section className="grid items-center gap-10 py-4 md:grid-cols-[1.1fr_0.9fr] md:py-10">
@@ -35,9 +69,10 @@ export default async function Home(props: PageProps<"/">) {
             The price dropped. Get the difference back.
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Target, Best Buy, Home Depot and Costco refund the difference when
-            a price falls soon after you buy. You only get 14 to 30 days.
-            PriceDrop Buddy counts them down so you never miss one.
+            Target, Best Buy, Macy&apos;s, Kohl&apos;s, Home Depot, Costco and
+            more refund the difference when their price falls soon after you
+            buy. You only get 10 to 30 days, and nobody checks.{" "}
+            <strong className="text-ink">PriceDrop Buddy checks for you.</strong>
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className="btn px-6 py-3 text-lg">
@@ -47,6 +82,21 @@ export default async function Home(props: PageProps<"/">) {
               My purchases
             </Link>
           </div>
+          <p className="mt-4 text-sm font-semibold text-ink-soft">
+            Free · No card · Works on your phone
+          </p>
+          {stats && (
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2">
+              <div>
+                <dt className="text-sm text-ink-soft">Money got back so far</dt>
+                <dd className="font-display text-3xl font-extrabold text-refund">{money0.format(stats.recovered)}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-ink-soft">Purchases tracked</dt>
+                <dd className="font-display text-3xl font-extrabold">{stats.tracked.toLocaleString("en-US")}</dd>
+              </div>
+            </dl>
+          )}
         </div>
 
         <ReceiptDemo />
@@ -68,6 +118,21 @@ export default async function Home(props: PageProps<"/">) {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* What you get */}
+      <section className="mt-16" aria-labelledby="features">
+        <h2 id="features" className="font-display text-3xl font-extrabold tracking-tight">
+          Everything you need to claim
+        </h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => (
+            <li key={f.title} className="rounded-lg border-2 border-ink/15 bg-paper p-5">
+              <h3 className="text-lg font-bold">{f.title}</h3>
+              <p className="mt-1 leading-relaxed text-ink-soft">{f.body}</p>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Store windows as price tags */}
@@ -96,6 +161,40 @@ export default async function Home(props: PageProps<"/">) {
           Shopping somewhere else? Choose &quot;Other store&quot; and type in
           its window.
         </p>
+      </section>
+
+      {/* AI assistants */}
+      <section className="mt-16 rounded-xl border-2 border-ink bg-paper p-6 sm:p-8" aria-labelledby="ai">
+        <h2 id="ai" className="font-display text-3xl font-extrabold tracking-tight">
+          Use it inside your AI assistant
+        </h2>
+        <p className="mt-2 max-w-2xl leading-relaxed text-ink-soft">
+          Give Claude, Codex, Cursor or another AI assistant that supports
+          skills a receipt, and get every refund deadline back in seconds, with
+          the same store rules this site uses.
+        </p>
+        <Link href="/ai" className="btn mt-5 px-5 py-2.5">
+          Get the PriceDrop Buddy skill
+        </Link>
+      </section>
+
+      {/* Closing call to action */}
+      <section className="mt-16 rounded-xl bg-ink p-8 text-center text-paper">
+        <p className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          Bought something in the last 30 days?
+        </p>
+        <p className="mx-auto mt-2 max-w-xl text-paper/80">
+          Its refund window may still be open. It takes a minute to check.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/login" className="btn border-sticker bg-sticker px-6 py-3 text-lg text-ink">
+            Check my receipts
+          </Link>
+          <ShareButton
+            text="Stores refund the difference if the price drops after you buy. PriceDrop Buddy tracks the deadlines for free:"
+            className="btn-ghost px-6 py-3 text-lg"
+          />
+        </div>
       </section>
     </div>
   );

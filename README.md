@@ -19,7 +19,7 @@
 
 ## The problem
 
-Target, Best Buy, Home Depot and Costco will refund the difference if a price falls soon after you buy. But you only get **14 to 30 days**, every store has different rules, and nobody re-checks prices on things they already bought. The money is simply left on the table.
+Target, Best Buy, Macy's, Kohl's, Home Depot, Costco and others will refund the difference if their price falls soon after you buy. But you only get **10 to 30 days**, every store has different rules, and nobody re-checks prices on things they already bought. The money is simply left on the table.
 
 PriceDrop Buddy keeps the receipts, watches the prices, counts down every deadline and tells you exactly how to claim.
 
@@ -33,7 +33,10 @@ PriceDrop Buddy keeps the receipts, watches the prices, counts down every deadli
 | **One-tap checks** | Where stores block bots, one button opens the product page; type the price you see and the app works out what you can claim. |
 | **Community Price Radar** | When one shopper (or the bot) sees a lower price, everyone else who bought the same item and is still inside the window gets an alert. Anonymous, rate-limited, and always "check it yourself". |
 | **Reminder emails** | One email per person, 3 days and 1 day before a window closes. Never sent twice. |
-| **Money tracker** | Mark a claim as refunded and watch the total you've got back grow. |
+| **Money tracker** | Mark a claim as refunded and watch the total you've got back grow, then share your win. |
+| **Proof Pack** | One printable page per purchase: what you paid, today's price, the difference, the deadline and the store's policy. Print it, save it as a PDF or show it on your phone. |
+| **Holiday countdown** | During holiday price-match season, a banner counts down each store's last day and shows how many of your purchases get extra time. |
+| **AI assistant skill** | The same store rules as a [skill](skill/pricedrop-buddy) for Claude, Codex, Cursor and other assistants. See [Use with AI](https://pricedrop-buddy.vercel.app/ai). |
 | **Your account, your data** | Settings with a side menu, an email on/off switch, a plain-English [privacy page](https://pricedrop-buddy.vercel.app/privacy), "Download my data" and one-step account deletion. |
 
 <table>
@@ -138,7 +141,6 @@ tests/              unit tests (npm test) and the labelled receipt set
 
 ## Roadmap
 
-- **Proof Pack:** a one-page PDF with the receipt line, today's price and the store's policy, ready to show at the counter.
 - **Publish the AI scores** and grow the receipt test set with real, anonymised receipts.
 - **Claim Success Board:** which stores actually paid out, and how fast.
 
@@ -150,6 +152,9 @@ tests/              unit tests (npm test) and the labelled receipt set
 | Target | 14 (holiday 2026: bought Nov 1 to Dec 24, claim until Dec 24) |
 | Home Depot | 30 |
 | Costco | 30 |
+| Kohl's | 14 |
+| Macy's | 10 (holiday 2026: bought Nov 12 to Dec 24, claim until Dec 24) |
+| Gap, Old Navy, Banana Republic | 14 |
 | Any other store | You enter it |
 
 Store rules live in one file: [`src/lib/stores.ts`](src/lib/stores.ts). Holiday windows are listed there too; add the new dates each fall. Policies change, so always check with the store before claiming.
@@ -219,7 +224,11 @@ Run [`supabase/updates/006_community_radar.sql`](supabase/updates/006_community_
 
 Run [`supabase/updates/007_accounts.sql`](supabase/updates/007_accounts.sql) once. It adds the `profiles` table (filled in automatically for each new sign-up) and a `delete_my_account()` database function that can only delete the logged-in user. The last line should show `true`.
 
-### 8. Switch on AI receipt reading (optional)
+### 8. Switch on the home page totals (optional)
+
+Run [`supabase/updates/008_public_stats.sql`](supabase/updates/008_public_stats.sql) once. It adds a function that returns three site-wide totals (money got back, claims, purchases tracked) and nothing about any person. The home page shows them once 25 or more purchases are tracked.
+
+### 9. Switch on AI receipt reading (optional)
 
 Scanning works without this; the rule-based parser is used instead.
 
@@ -242,3 +251,15 @@ npm test                     # run the unit tests
 ---
 
 Built by [Sandhya](https://github.com/Sandhyal09). PriceDrop Buddy isn't affiliated with any store; store names belong to their owners.
+
+## The AI assistant skill (Agensi)
+
+[`skill/pricedrop-buddy`](skill/pricedrop-buddy) is a skill in the open SKILL.md format. It teaches an AI assistant to read a receipt and give each item's refund deadline and how to claim it.
+
+- `SKILL.md`: the instructions the assistant follows.
+- `references/stores.md` and `references/stores.json`: the store rules, **generated from `src/lib/stores.ts`**. After changing a store rule, run `npm run skill`. The tests fail if you forget.
+- `scripts/deadline.py`: exact date math (Python, standard library only). A test checks it gives the same dates as the website for every store.
+- [`skill/LISTING.md`](skill/LISTING.md): text for the Agensi listing form. Not part of the skill.
+
+To make the upload zip: `npm run skill`, then `cd skill && zip -r pricedrop-buddy-skill.zip pricedrop-buddy`.
+
