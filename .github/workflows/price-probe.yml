@@ -8,7 +8,7 @@ on:
     inputs:
       urls:
         description: "Comma-separated product links to test"
-        default: "https://www.target.com/p/apple-airpods-pro-2/-/A-85978622,https://www.bestbuy.com/site/apple-airpods-pro-2nd-generation-white/11112928.p,https://www.homedepot.com/p/DEWALT-20V-MAX-XR-Lithium-Ion-Cordless-Compact-1-2-in-Drill-Driver-Kit-20V-MAX-5-0Ah-Battery-and-Charger-DCD800P1/318875496,https://www.costco.com/kirkland-signature-paper-towels%2c-2-ply%2c-160-sheets%2c-12-individually-wrapped-rolls.product.100234271.html"
+        default: "https://www.target.com/p/apple-airpods-pro-2/-/A-85978622,https://www.bestbuy.com/site/apple-airpods-pro-2nd-generation-white/11112928.p,https://www.homedepot.com/p/DEWALT-20V-MAX-XR-Lithium-Ion-Cordless-Compact-1-2-in-Drill-Driver-Kit-20V-MAX-5-0Ah-Battery-and-Charger-DCD800P1/318875496,https://www.costco.com/kirkland-signature-paper-towels%2c-2-ply%2c-160-sheets%2c-12-individually-wrapped-rolls.product.100234271.html,https://oldnavy.gap.com/browse/product.do?pid=609397,https://www.gap.com/browse/product.do?pid=742489,https://www.macys.com/shop/product/calvin-klein-womens-single-breasted-walker-coat-created-for-macys?ID=26864921"
 
 permissions:
   contents: read
