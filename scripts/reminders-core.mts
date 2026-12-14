@@ -109,7 +109,7 @@ export function priceNote(
       text: `Price dropped to ${money.format(last)}${when ? ` (checked ${when})` : ""}. You can claim ${money.format(paid - last)}.`,
     };
   }
-  if (last !== null && i.last_checked_at && ["ok", "no_drop"].includes(i.last_check_status ?? "")) {
+  if (last !== null && i.last_checked_at && ["ok", "sold_out", "no_drop"].includes(i.last_check_status ?? "")) {
     return { kind: "same", text: `Last checked ${when}: ${money.format(last)}, no drop yet.` };
   }
   if (i.last_check_status === "no_drop" && when) {
@@ -213,7 +213,16 @@ function priceNoteHtml(note: PriceNote): string {
 
 // ---------- Instant "price dropped" alert ----------
 
-export type DropItem = PurchaseForReminder & { deadline: string; days: number; newPrice: number };
+export type DropItem = PurchaseForReminder & {
+  deadline: string;
+  days: number;
+  newPrice: number;
+  /** The shopper's exact size/color is sold out online at the new price. */
+  soldOut?: boolean;
+};
+
+const SOLD_OUT_NOTE =
+  "Your size/color is sold out online at this price, so the store may say no. It's still worth asking.";
 
 export function buildDropEmail(items: DropItem[], siteUrl: string): Email {
   const total = items.reduce((sum, i) => sum + (Number(i.price_paid) - i.newPrice), 0);
@@ -235,6 +244,7 @@ export function buildDropEmail(items: DropItem[], siteUrl: string): Email {
         `- ${i.product_name} (${i.store_name})`,
         `  You paid ${money.format(Number(i.price_paid))}. Now ${money.format(i.newPrice)}. Claim ${money.format(Number(i.price_paid) - i.newPrice)}.`,
         `  Claim by ${formatDate(i.deadline)} (${whenText(i.days)}).`,
+        i.soldOut ? `  Note: ${SOLD_OUT_NOTE}` : "",
         `  How to claim: ${store.howToClaim}`,
         i.product_url ? `  Product page: ${i.product_url}` : "",
       ]
@@ -261,6 +271,7 @@ export function buildDropEmail(items: DropItem[], siteUrl: string): Email {
           Claim ${money.format(saving)}
         </div>
         <div style="margin-top:10px;color:#1d1a4f">Claim by <b>${formatDate(i.deadline)}</b> (${whenText(i.days)}). ${escapeHtml(store.howToClaim)}</div>
+        ${i.soldOut ? `<div style="margin-top:8px;padding:8px 10px;border-radius:6px;font-size:14px;background:#fff4b8;color:#1d1a4f">${escapeHtml(SOLD_OUT_NOTE)}</div>` : ""}
         ${i.product_url ? `<div style="margin-top:8px;font-size:14px"><a href="${escapeHtml(i.product_url)}" style="color:#1d1a4f;font-weight:700">See the lower price</a></div>` : ""}
       </td></tr>`;
     })

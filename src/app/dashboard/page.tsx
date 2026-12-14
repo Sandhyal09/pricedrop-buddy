@@ -274,6 +274,12 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       {p.store_name} for the difference by <strong>{formatDate(p.deadline)}</strong>.{" "}
                       {store.howToClaim}
                     </p>
+                    {p.last_check_status === "sold_out" && (
+                      <p className="mt-2 rounded-md bg-sticker-soft px-3 py-2 text-sm text-ink">
+                        Your size/color is sold out online at this price, so {p.store_name} may say no. It&apos;s still
+                        worth asking.
+                      </p>
+                    )}
                     <p className="mt-2">
                       <Link href={`/proof/${p.id}#message`} className="font-bold text-refund underline">
                         Write my claim message →
@@ -421,6 +427,14 @@ function PriceStatus({ p }: { p: PurchaseRow & { drop: number } }) {
     return (
       <p className="text-ink">
         {by} {whenChecked(p.last_checked_at)}: {money.format(Number(p.last_price))}, no drop yet.
+      </p>
+    );
+  }
+  if (p.last_checked_at && p.last_check_status === "sold_out" && p.last_price !== null) {
+    return (
+      <p className="text-ink">
+        {by} {whenChecked(p.last_checked_at)}: {money.format(Number(p.last_price))}, no drop yet. Your size/color is
+        sold out online.
       </p>
     );
   }

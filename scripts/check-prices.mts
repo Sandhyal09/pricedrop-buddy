@@ -11,7 +11,7 @@ import { checkPrice, type CheckResult } from "../src/lib/price-check.ts";
 import { dryRun, emailFor, send, siteUrl, supabase } from "./common.mts";
 import { buildDropEmail, type DropItem, type PurchaseForReminder } from "./reminders-core.mts";
 
-type Row = PurchaseForReminder & { drop_alerted_price: number | null; item_key: string | null };
+type Row = PurchaseForReminder & { drop_alerted_price: number | null; item_key: string | null; sku: string | null };
 
 const MIN_HOURS_BETWEEN_CHECKS = 5;
 const MAX_CHECKS_PER_RUN = 300;
@@ -24,7 +24,7 @@ const since = new Date(Date.now() - 400 * 86_400_000).toISOString().slice(0, 10)
 const { data, error } = await supabase
   .from("purchases")
   .select(
-    "id, user_id, store_id, store_name, product_name, product_url, price_paid, purchase_date, window_days, status, reminded_3d, reminded_1d, last_price, last_checked_at, last_check_status, drop_alerted_price, item_key",
+    "id, user_id, store_id, store_name, product_name, product_url, price_paid, purchase_date, window_days, status, reminded_3d, reminded_1d, last_price, last_checked_at, last_check_status, drop_alerted_price, item_key, sku",
   )
   .eq("status", "tracking")
   .not("product_url", "is", null)
@@ -63,14 +63,15 @@ for (const p of toCheck) {
   }
   let result = blockedHosts.get(host);
   if (!result) {
-    result = await checkPrice(p.product_url!);
+    result = await checkPrice(p.product_url!, p.sku);
     if (result.status === "blocked" || result.status === "not_allowed") blockedHosts.set(host, result);
     await new Promise((r) => setTimeout(r, PAUSE_MS));
   }
   tally[`${host} ${result.status}`] = (tally[`${host} ${result.status}`] ?? 0) + 1;
 
   const paid = Number(p.price_paid);
-  const isDrop = result.status === "ok" && result.price !== null && result.price < paid;
+  const priceRead = result.status === "ok" || result.status === "sold_out";
+  const isDrop = priceRead && result.price !== null && result.price < paid;
   const lowerThanLastAlert = p.drop_alerted_price === null || (result.price ?? Infinity) < Number(p.drop_alerted_price);
 
   if (!dryRun) {
@@ -89,7 +90,7 @@ for (const p of toCheck) {
       source: "auto",
     });
     // Share robot-checked prices with the Community Price Radar.
-    if (result.status === "ok" && result.price !== null && p.item_key) {
+    if (priceRead && result.price !== null && p.item_key) {
       await supabase.from("price_reports").insert({
         store_id: p.store_id,
         item_key: p.item_key,
@@ -102,7 +103,7 @@ for (const p of toCheck) {
 
   if (isDrop && lowerThanLastAlert) {
     const list = drops.get(p.user_id) ?? [];
-    list.push({ ...p, newPrice: result.price! });
+    list.push({ ...p, newPrice: result.price!, soldOut: result.status === "sold_out" });
     drops.set(p.user_id, list);
   }
 }

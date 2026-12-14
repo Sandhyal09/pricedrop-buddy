@@ -96,7 +96,8 @@ export default async function ProofPack(props: PageProps<"/proof/[id]">) {
 
   // Today's price: what the user typed on this page, else our last good check.
   const typed = readPrice(search.price);
-  const checked = p.last_check_status === "ok" && p.last_price !== null ? Number(p.last_price) : null;
+  const priceRead = p.last_check_status === "ok" || p.last_check_status === "sold_out";
+  const checked = priceRead && p.last_price !== null ? Number(p.last_price) : null;
   const now = typed ?? checked;
   const nowNote = typed
     ? `Price you entered on ${formatDate(todayString())}`
@@ -168,6 +169,9 @@ export default async function ProofPack(props: PageProps<"/proof/[id]">) {
             <span className="font-semibold">{now !== null ? money.format(now) : "________"}</span>
           </div>
           {nowNote && <p className="text-right text-xs text-ink-soft">{nowNote}</p>}
+          {!typed && p.last_check_status === "sold_out" && (
+            <p className="text-right text-xs font-semibold text-ink">Note: this size/color was sold out online.</p>
+          )}
           <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink pt-2 font-display text-xl font-extrabold">
             <span>Difference to refund</span>
             <span className={difference > 0 ? "text-refund" : ""}>
