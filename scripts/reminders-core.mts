@@ -46,7 +46,7 @@ export function pickDue(
   const due: DueItem[] = [];
   for (const p of purchases) {
     if (p.status !== "tracking") continue;
-    const deadline = claimDeadline(p.purchase_date, p.window_days);
+    const deadline = claimDeadline(p.purchase_date, p.window_days, p.store_id);
     const days = daysLeft(deadline, today);
     if (days >= 0 && days <= 1 && !p.reminded_1d) {
       due.push({ ...p, kind: "1d", deadline, days });

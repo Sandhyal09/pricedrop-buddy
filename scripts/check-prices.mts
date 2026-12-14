@@ -39,7 +39,7 @@ if (error) {
 const cutoff = Date.now() - MIN_HOURS_BETWEEN_CHECKS * 3600_000;
 const toCheck = ((data ?? []) as Row[])
   .map((p) => {
-    const deadline = claimDeadline(p.purchase_date, p.window_days);
+    const deadline = claimDeadline(p.purchase_date, p.window_days, p.store_id);
     return { ...p, deadline, days: daysLeft(deadline, today) };
   })
   .filter((p) => p.days >= 0)

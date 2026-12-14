@@ -53,7 +53,7 @@ for (let i = 0; i < keys.length; i += 200) {
 }
 
 const withDeadlines = rows.map((p) => {
-  const deadline = claimDeadline(p.purchase_date, p.window_days);
+  const deadline = claimDeadline(p.purchase_date, p.window_days, p.store_id);
   return { ...p, deadline, days: daysLeft(deadline, today) };
 });
 
