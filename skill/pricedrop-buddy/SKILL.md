@@ -7,6 +7,12 @@ description: Read a store receipt or order confirmation and tell the shopper, fo
 
 Many stores refund the difference if their own price drops soon after you buy, but only for a short time, and every store has different rules. This skill turns a receipt into a clear list: what was bought, how much, the last day to claim a lower price, and the steps to claim it.
 
+## Requirements
+
+- No paid tools and no API keys. The skill works only from what the user shares.
+- Optional: Python 3 to run `scripts/deadline.py` for exact date math. Without it, follow the manual steps in step 3.
+- Reading a receipt photo or PDF uses whatever your agent can already read. If it can't, ask the user to paste the text.
+
 ## When to use it
 
 Use it when the user:
