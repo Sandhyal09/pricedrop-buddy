@@ -8,8 +8,8 @@ export const metadata: Metadata = {
     "A skill for Claude, Codex, Cursor and other AI assistants: share a receipt and get every price-drop refund deadline and how to claim it.",
 };
 
-// Paste the Agensi listing link here once the skill is live there.
-const AGENSI_URL = "";
+// The live Agensi listing.
+const AGENSI_URL = "https://www.agensi.io/skills/pricedrop-buddy-refund-deadline-finder";
 const GITHUB_URL = "https://github.com/Sandhyal09/pricedrop-buddy/tree/main/skill/pricedrop-buddy";
 
 const STEPS = [
