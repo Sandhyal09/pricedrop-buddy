@@ -94,6 +94,103 @@ export function extractPrice(html: string): number | null {
   return null;
 }
 
+// ---------- Variants (size / color / stock) ----------
+
+export type Variant = {
+  codes: string[]; // sku, gtin, mpn and similar, as written
+  color: string | null;
+  size: string | null;
+  price: number | null;
+  inStock: boolean | null; // null = the page doesn't say
+};
+
+function str(v: unknown): string | null {
+  if (typeof v === "string" && v.trim()) return v.trim();
+  if (typeof v === "number") return String(v);
+  return null;
+}
+
+function stockFrom(availability: unknown): boolean | null {
+  const a = str(availability);
+  if (!a) return null;
+  if (/OutOfStock|SoldOut|Discontinued/i.test(a)) return false;
+  if (/InStock|LimitedAvailability|OnlineOnly|InStoreOnly|PreOrder|BackOrder/i.test(a)) return true;
+  return null;
+}
+
+function codesOf(o: Record<string, unknown>): string[] {
+  return ["sku", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "mpn", "productID"]
+    .map((k) => str(o[k]))
+    .filter((c): c is string => c !== null);
+}
+
+function offerList(offers: unknown): Record<string, unknown>[] {
+  return (Array.isArray(offers) ? offers : [offers]).filter(
+    (o): o is Record<string, unknown> => !!o && typeof o === "object",
+  );
+}
+
+/** One variant per offer of a Product, or per hasVariant of a ProductGroup. */
+function variantsOf(node: unknown, out: Variant[]): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const n of node) variantsOf(n, out);
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  if (isType(obj, "ProductGroup") && obj.hasVariant) {
+    variantsOf(obj.hasVariant, out);
+  } else if (isType(obj, "Product")) {
+    const base = codesOf(obj);
+    const offers = offerList(obj.offers);
+    if (offers.length === 0) {
+      out.push({ codes: base, color: str(obj.color), size: str(obj.size), price: null, inStock: null });
+    }
+    for (const offer of offers) {
+      const item = (offer.itemOffered as Record<string, unknown> | undefined) ?? {};
+      out.push({
+        codes: [...codesOf(offer), ...codesOf(item), ...(offers.length === 1 ? base : [])],
+        color: str(item.color) ?? str(offer.color) ?? str(obj.color),
+        size: str(item.size) ?? str(offer.size) ?? str(obj.size),
+        price: toPrice(offer.price) ?? toPrice(offer.lowPrice),
+        inStock: stockFrom(offer.availability),
+      });
+    }
+  }
+  for (const key of ["@graph", "mainEntity"]) if (obj[key]) variantsOf(obj[key], out);
+}
+
+/** Every variant the page's product data lists. Empty when it lists none. */
+export function extractVariants(html: string): Variant[] {
+  const out: Variant[] = [];
+  const scripts = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const m of scripts) {
+    try {
+      variantsOf(JSON.parse(m[1].trim()), out);
+    } catch {
+      // ignore broken blocks
+    }
+  }
+  return out;
+}
+
+/** Digits only, without leading zeros, so a UPC-12 matches its GTIN-13/14. */
+function normalCode(code: string): string {
+  return code.replace(/\D/g, "").replace(/^0+/, "");
+}
+
+/**
+ * The variant the shopper bought, found by the item number on their receipt
+ * (a UPC, SKU or GTIN). Null when there's no code or no variant has it.
+ */
+export function matchVariant(variants: Variant[], purchaseCode: string | null): Variant | null {
+  const want = purchaseCode ? normalCode(purchaseCode) : "";
+  if (want.length < 5) return null;
+  return variants.find((v) => v.codes.some((c) => normalCode(c) === want)) ?? null;
+}
+
 // ---------- robots.txt ----------
 
 export type RobotsRules = { allow: string[]; disallow: string[] };
