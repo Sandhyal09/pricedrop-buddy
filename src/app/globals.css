@@ -115,6 +115,23 @@ html {
   }
 }
 
+/* A static strike-through for printed pages (no animation). */
+.strike-static {
+  text-decoration: line-through;
+  text-decoration-color: var(--color-markdown);
+  text-decoration-thickness: 2px;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+  @page {
+    margin: 14mm;
+  }
+}
+
 /* ---------- The one orchestrated moment: the hero price drop ---------- */
 .strike {
   position: relative;

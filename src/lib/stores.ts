@@ -7,7 +7,18 @@
 //  normal window ends if that is later. Add next year's dates each fall.
 // =============================================================
 
-export type StoreId = "bestbuy" | "target" | "homedepot" | "costco" | "other";
+export type StoreId =
+  | "bestbuy"
+  | "target"
+  | "homedepot"
+  | "costco"
+  | "kohls"
+  | "macys"
+  | "gap"
+  | "other";
+
+/** When these rules were last checked against the stores' own pages. */
+export const RULES_LAST_CHECKED = "2026-12-14";
 
 export type HolidayWindow = {
   name: string;
@@ -23,6 +34,7 @@ export type StoreRule = {
   windowDays: number | null; // null = the user types their own window
   howToClaim: string;
   note: string;
+  policyUrl?: string;
   holidays?: HolidayWindow[];
 };
 
@@ -33,6 +45,7 @@ export const STORES: StoreRule[] = [
     windowDays: 15,
     howToClaim: "Use Best Buy's online chat or visit a store with your receipt.",
     note: "Longer windows for paid My Best Buy members. Marketplace, clearance and open-box items are excluded.",
+    policyUrl: "https://www.bestbuy.com/pmg",
     holidays: [
       {
         name: "Holiday Price Match Guarantee",
@@ -48,7 +61,8 @@ export const STORES: StoreRule[] = [
     name: "Target",
     windowDays: 14,
     howToClaim: "Use Target's online chat or visit Guest Services with your receipt.",
-    note: "Matches Target's own lower price only, not other stores.",
+    note: "Matches Target's own lower price only (stores and Target.com), not other retailers. The lower price must still be live when you ask.",
+    policyUrl: "https://www.target.com/help/article/000062256",
     holidays: [
       {
         name: "Holiday Price Match Guarantee",
@@ -65,6 +79,7 @@ export const STORES: StoreRule[] = [
     windowDays: 30,
     howToClaim: "Visit the store's customer service desk with your receipt.",
     note: "Identical, in-stock items only.",
+    policyUrl: "https://www.homedepot.com/c/price-match-and-price-check",
   },
   {
     id: "costco",
@@ -72,6 +87,38 @@ export const STORES: StoreRule[] = [
     windowDays: 30,
     howToClaim: "Visit the membership or returns counter with your receipt.",
     note: "Warehouse prices can differ from Costco.com.",
+  },
+  {
+    id: "kohls",
+    name: "Kohl's",
+    windowDays: 14,
+    howToClaim: "Visit a Kohl's store with your receipt. For Kohls.com orders, contact Kohl's Customer Service.",
+    note: "Clearance, Kohl's Cares and Buy One Get One items are excluded.",
+    policyUrl: "https://www.kohls.com/faq/article/88",
+  },
+  {
+    id: "macys",
+    name: "Macy's",
+    windowDays: 10,
+    howToClaim: "Visit a Macy's store with your receipt. For online orders, call 1-800-289-6229 with your order number.",
+    note: "Clearance, third-party seller items and some promotions are excluded. Furniture counts from delivery or ship date.",
+    policyUrl: "https://www.macys.com/customer-service/articles/how-can-i-get-a-price-adjustment",
+    holidays: [
+      {
+        name: "Holiday Price Match Guarantee",
+        buyFrom: "2026-11-12",
+        buyTo: "2026-12-24",
+        claimBy: "2026-12-24",
+        source: "https://www.macys.com/customer-service/articles/how-can-i-get-a-price-adjustment",
+      },
+    ],
+  },
+  {
+    id: "gap",
+    name: "Gap, Old Navy or Banana Republic",
+    windowDays: 14,
+    howToClaim: "Take your receipt to the store. For online orders, contact that brand's customer service.",
+    note: "One-time adjustment. Items bought with a discount code may not qualify.",
   },
   {
     id: "other",

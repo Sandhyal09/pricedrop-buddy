@@ -8,6 +8,8 @@ import {
   reportPrice,
   setProductUrl,
 } from "@/app/purchase-actions";
+import { HolidayBanner } from "@/components/holiday-banner";
+import { ShareButton } from "@/components/share-button";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
@@ -150,9 +152,13 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const openCount = purchases.filter((p) => p.days >= 0 && !p.claimed).length;
   const toClaim = purchases.filter((p) => p.drop > 0 && p.days >= 0);
   const saved = purchases.reduce((sum, p) => sum + (p.claimed ? Number(p.claimed_amount ?? 0) : 0), 0);
+  const holidayCovered = purchases.filter(
+    (p) => !p.claimed && p.days >= 0 && holidayFor(p.store_id, p.purchase_date)?.claimBy === p.deadline,
+  ).length;
 
   return (
     <div>
+      <HolidayBanner covered={holidayCovered} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl font-extrabold tracking-tight">My purchases</h1>
@@ -185,6 +191,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
             <div className="rounded-xl border-2 border-ink bg-sticker p-4">
               <p className="text-sm font-semibold">Money you&apos;ve got back</p>
               <p className="font-display text-3xl font-extrabold">{money.format(saved)}</p>
+              <ShareButton
+                text={`I got ${money.format(saved)} back from price drops with PriceDrop Buddy. It tracks store refund deadlines for free:`}
+                label="Share your win"
+                className="mt-2 text-sm font-bold underline"
+              />
             </div>
           )}
         </div>
@@ -374,10 +385,20 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       <>Window closed on {formatDate(p.deadline)}.</>
                     )}
                   </p>
-                  <form action={deletePurchase}>
-                    <input type="hidden" name="id" value={p.id} />
-                    <button className="font-semibold text-ink-soft hover:text-markdown hover:underline">Remove</button>
-                  </form>
+                  <div className="flex items-center gap-4">
+                    {open && (
+                      <Link
+                        href={`/proof/${p.id}`}
+                        className={p.drop > 0 ? "btn px-3 py-1.5 text-sm" : "font-semibold text-ink hover:underline"}
+                      >
+                        Proof Pack
+                      </Link>
+                    )}
+                    <form action={deletePurchase}>
+                      <input type="hidden" name="id" value={p.id} />
+                      <button className="font-semibold text-ink-soft hover:text-markdown hover:underline">Remove</button>
+                    </form>
+                  </div>
                 </div>
               </li>
             );

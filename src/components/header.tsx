@@ -7,7 +7,7 @@ export async function Header() {
   const user = isSupabaseConfigured ? await getUser() : null;
 
   return (
-    <header className="border-b-2 border-ink bg-sticker">
+    <header className="border-b-2 border-ink bg-sticker print:hidden">
       <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 text-ink" aria-label="PriceDrop Buddy home">
           <Logo />
