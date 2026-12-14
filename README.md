@@ -215,7 +215,9 @@ How it works: [`scripts/reminders-core.mts`](scripts/reminders-core.mts) picks p
 1. In Supabase, run [`supabase/updates/005_price_checks.sql`](supabase/updates/005_price_checks.sql) once.
 2. It uses the same GitHub secrets as reminders. Test it: **Actions → Price checks → Run workflow** (dry run first).
 
-What we found when testing from GitHub's servers (Nov 2026): Costco.com allowed it; Target showed a robot check, Home Depot returned 403, and Best Buy timed out. Run **Actions → Price check test** to test again.
+What we found when testing from GitHub's servers: Costco.com allowed it; Target showed a robot check, Home Depot returned 403, and Best Buy timed out (Nov 2026). Gap and Old Navy allowed it; Macy's and Kohl's returned 403 (Dec 2026). Run **Actions → Price check test** to test again: it also shows whether each page lists sizes, colors and stock.
+
+**Size and color.** When the receipt's item number (UPC, SKU or GTIN) matches a variant in the page's product data, the check uses that exact size/color's price and stock. If that variant is sold out online, the purchase is marked `sold_out`: the dashboard, Proof Pack and drop email say the store may refuse, because many stores only adjust in-stock items. Without a match, the page's lowest price is used, as before.
 
 ### 6. Switch on Community Price Radar
 

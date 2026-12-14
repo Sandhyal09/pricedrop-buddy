@@ -94,6 +94,117 @@ export function extractPrice(html: string): number | null {
   return null;
 }
 
+// ---------- Variants (size / color / stock) ----------
+
+export type Variant = {
+  codes: string[]; // sku, gtin, mpn and similar, as written
+  color: string | null;
+  size: string | null;
+  price: number | null;
+  inStock: boolean | null; // null = the page doesn't say
+};
+
+function str(v: unknown): string | null {
+  if (typeof v === "string" && v.trim()) return v.trim();
+  if (typeof v === "number") return String(v);
+  return null;
+}
+
+function stockFrom(availability: unknown): boolean | null {
+  const a = str(availability);
+  if (!a) return null;
+  if (/OutOfStock|SoldOut|Discontinued/i.test(a)) return false;
+  if (/InStock|LimitedAvailability|OnlineOnly|InStoreOnly|PreOrder|BackOrder/i.test(a)) return true;
+  return null;
+}
+
+function codesOf(o: Record<string, unknown>): string[] {
+  return ["sku", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "mpn", "productID"]
+    .map((k) => str(o[k]))
+    .filter((c): c is string => c !== null);
+}
+
+function offerList(offers: unknown): Record<string, unknown>[] {
+  return (Array.isArray(offers) ? offers : [offers]).filter(
+    (o): o is Record<string, unknown> => !!o && typeof o === "object",
+  );
+}
+
+/** One variant per offer of a Product, or per hasVariant of a ProductGroup. */
+function variantsOf(node: unknown, out: Variant[]): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const n of node) variantsOf(n, out);
+    return;
+  }
+  const obj = node as Record<string, unknown>;
+  if (isType(obj, "ProductGroup") && obj.hasVariant) {
+    variantsOf(obj.hasVariant, out);
+  } else if (isType(obj, "Product")) {
+    const base = codesOf(obj);
+    const offers = offerList(obj.offers);
+    if (offers.length === 0) {
+      out.push({ codes: base, color: str(obj.color), size: str(obj.size), price: null, inStock: null });
+    }
+    for (const offer of offers) {
+      const item = (offer.itemOffered as Record<string, unknown> | undefined) ?? {};
+      out.push({
+        codes: [...codesOf(offer), ...codesOf(item), ...(offers.length === 1 ? base : [])],
+        color: str(item.color) ?? str(offer.color) ?? str(obj.color),
+        size: str(item.size) ?? str(offer.size) ?? str(obj.size),
+        price: toPrice(offer.price) ?? toPrice(offer.lowPrice),
+        inStock: stockFrom(offer.availability),
+      });
+    }
+  }
+  for (const key of ["@graph", "mainEntity"]) if (obj[key]) variantsOf(obj[key], out);
+}
+
+/** Every variant the page's product data lists. Empty when it lists none. */
+export function extractVariants(html: string): Variant[] {
+  const out: Variant[] = [];
+  const scripts = html.matchAll(
+    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  );
+  for (const m of scripts) {
+    try {
+      variantsOf(JSON.parse(m[1].trim()), out);
+    } catch {
+      // ignore broken blocks
+    }
+  }
+  return out;
+}
+
+/** Digits only, without leading zeros, so a UPC-12 matches its GTIN-13/14. */
+function normalCode(code: string): string {
+  return code.replace(/\D/g, "").replace(/^0+/, "");
+}
+
+/**
+ * The variant the shopper bought, found by the item number on their receipt
+ * (a UPC, SKU or GTIN). Null when there's no code or no variant has it.
+ */
+export function matchVariant(variants: Variant[], purchaseCode: string | null): Variant | null {
+  const want = purchaseCode ? normalCode(purchaseCode) : "";
+  if (want.length < 5) return null;
+  return variants.find((v) => v.codes.some((c) => normalCode(c) === want)) ?? null;
+}
+
+export type PageReading = { price: number; soldOut: boolean; matched: boolean };
+
+/**
+ * The price that applies to this shopper: their exact variant's price when the
+ * receipt's item number matches one on the page, otherwise the page's price.
+ * soldOut is true only when their exact variant is listed as out of stock.
+ */
+export function readProductPage(html: string, purchaseCode: string | null = null): PageReading | null {
+  const variant = matchVariant(extractVariants(html), purchaseCode);
+  const price = variant?.price ?? extractPrice(html);
+  if (price === null) return null;
+  return { price, soldOut: variant?.inStock === false, matched: variant !== null };
+}
+
 // ---------- robots.txt ----------
 
 export type RobotsRules = { allow: string[]; disallow: string[] };
@@ -172,7 +283,8 @@ export function isAllowed(rules: RobotsRules, path: string): boolean {
 export const BOT_NAME = "PriceDropBuddyBot";
 export const USER_AGENT = `${BOT_NAME}/1.0 (+https://pricedrop-buddy.vercel.app; checks prices for users' own purchases)`;
 
-export type CheckStatus = "ok" | "not_allowed" | "blocked" | "no_price" | "error";
+// sold_out: price read, but the shopper's exact size/color is out of stock online.
+export type CheckStatus = "ok" | "sold_out" | "not_allowed" | "blocked" | "no_price" | "error";
 export type CheckResult = { status: CheckStatus; price: number | null; detail: string };
 
 const robotsCache = new Map<string, RobotsRules | "unreachable">();
@@ -200,8 +312,11 @@ async function getRobots(origin: string): Promise<RobotsRules | "unreachable"> {
   return result;
 }
 
-/** Checks one product page. Never retries around a block. */
-export async function checkPrice(productUrl: string): Promise<CheckResult> {
+/**
+ * Checks one product page. Never retries around a block. With the receipt's
+ * item number, the price and stock are for the shopper's exact size/color.
+ */
+export async function checkPrice(productUrl: string, purchaseCode: string | null = null): Promise<CheckResult> {
   let url: URL;
   try {
     url = new URL(productUrl);
@@ -235,14 +350,17 @@ export async function checkPrice(productUrl: string): Promise<CheckResult> {
       return { status: "error", price: null, detail: `Page returned HTTP ${res.status}` };
     }
     const html = (await res.text()).slice(0, 3_000_000);
-    const price = extractPrice(html);
-    if (price === null) {
+    const reading = readProductPage(html, purchaseCode);
+    if (reading === null) {
       const challenge = /captcha|access denied|are you a robot|px-captcha|akamai/i.test(html.slice(0, 20_000));
       return challenge
         ? { status: "blocked", price: null, detail: "The store showed a robot check" }
         : { status: "no_price", price: null, detail: "No machine-readable price on the page" };
     }
-    return { status: "ok", price, detail: "Price read from the page's product data" };
+    const which = reading.matched ? "your exact item (size and color)" : "this product";
+    return reading.soldOut
+      ? { status: "sold_out", price: reading.price, detail: `Price for ${which}, which is sold out online` }
+      : { status: "ok", price: reading.price, detail: `Price for ${which}, read from the page's product data` };
   } catch (err) {
     return { status: "error", price: null, detail: err instanceof Error ? err.message : "Request failed" };
   }
