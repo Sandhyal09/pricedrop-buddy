@@ -7,7 +7,8 @@ Examples:
   python3 deadline.py --store other --days 10 --purchased 2026-12-01
   python3 deadline.py --list
 
-The rules live in ../references/stores.json. Only the Python standard library is used.
+The store rules are built into this file (between the RULES markers), so the
+script works on its own. Only the Python standard library is used.
 """
 from __future__ import annotations
 
@@ -16,14 +17,82 @@ import json
 import re
 import sys
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
 try:
     from zoneinfo import ZoneInfo
 except ImportError:  # Python < 3.9
     ZoneInfo = None
 
-RULES_FILE = Path(__file__).resolve().parent.parent / "references" / "stores.json"
+# --- RULES START: generated from the PriceDrop Buddy app by `npm run skill`. Do not edit by hand. ---
+RULES = {
+    "last_checked": "2026-12-14",
+    "stores": {
+        "bestbuy": {
+            "name": "Best Buy",
+            "days": 15,
+            "how_to_claim": "Use Best Buy's online chat or visit a store with your receipt.",
+            "holidays": [
+                {
+                    "name": "Best Buy Holiday Price Match Guarantee",
+                    "buy_from": "2026-10-30",
+                    "buy_to": "2026-12-31",
+                    "claim_by": "2027-01-15"
+                }
+            ]
+        },
+        "target": {
+            "name": "Target",
+            "days": 14,
+            "how_to_claim": "Use Target's online chat or visit Guest Services with your receipt.",
+            "holidays": [
+                {
+                    "name": "Target Holiday Price Match Guarantee",
+                    "buy_from": "2026-11-01",
+                    "buy_to": "2026-12-24",
+                    "claim_by": "2026-12-24"
+                }
+            ]
+        },
+        "homedepot": {
+            "name": "Home Depot",
+            "days": 30,
+            "how_to_claim": "Visit the store's customer service desk with your receipt.",
+            "holidays": []
+        },
+        "costco": {
+            "name": "Costco",
+            "days": 30,
+            "how_to_claim": "Visit the membership or returns counter with your receipt.",
+            "holidays": []
+        },
+        "kohls": {
+            "name": "Kohl's",
+            "days": 14,
+            "how_to_claim": "Visit a Kohl's store with your receipt. For Kohls.com orders, contact Kohl's Customer Service.",
+            "holidays": []
+        },
+        "macys": {
+            "name": "Macy's",
+            "days": 10,
+            "how_to_claim": "Visit a Macy's store with your receipt. For online orders, call 1-800-289-6229 with your order number.",
+            "holidays": [
+                {
+                    "name": "Macy's Holiday Price Match Guarantee",
+                    "buy_from": "2026-11-12",
+                    "buy_to": "2026-12-24",
+                    "claim_by": "2026-12-24"
+                }
+            ]
+        },
+        "gap": {
+            "name": "Gap, Old Navy or Banana Republic",
+            "days": 14,
+            "how_to_claim": "Take your receipt to the store. For online orders, contact that brand's customer service.",
+            "holidays": []
+        }
+    }
+}
+# --- RULES END ---
 
 # Other ways people write store names -> the id in stores.json.
 ALIASES = {
@@ -40,8 +109,7 @@ ALIASES = {
 
 
 def load_rules() -> dict:
-    with RULES_FILE.open(encoding="utf-8") as f:
-        return json.load(f)
+    return RULES
 
 
 def parse_day(text: str) -> date:

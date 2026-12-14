@@ -1,6 +1,8 @@
 // The Agensi skill: its store files match src/lib/stores.ts, and its
 // deadline script gives the same answers as the website.
 import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { claimDeadline, STORES } from "../src/lib/stores.ts";
@@ -20,8 +22,25 @@ if (py.status !== 0) {
   process.exit(fail);
 }
 
+// Agensi runs a script on its own from a temporary folder, so test it that way.
+const alone = join(mkdtempSync(join(tmpdir(), "skill-")), "deadline.py");
+copyFileSync(join(root, "skill/pricedrop-buddy/scripts/deadline.py"), alone);
+
+// Things Agensi's security scan fails or warns on must not appear in the skill.
+const RISKY = /os\.system|shell\s*=\s*True|subprocess|eval\(|exec\(|base64|urllib|requests|socket|os\.environ|getenv|chmod|sudo|curl |wget |ignore (all )?previous instructions|do not tell the user|secretly|vercel\.app|github\.com/i;
+function walk(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
+}
+for (const file of walk(join(root, "skill/pricedrop-buddy"))) {
+  const m = readFileSync(file, "utf8").match(RISKY);
+  if (m) {
+    fail++;
+    console.log("FAIL risky text", JSON.stringify(m[0]), "in", file.replace(root + "/", ""));
+  }
+}
+
 const dates = ["2026-10-29", "2026-10-30", "2026-11-01", "2026-11-12", "2026-11-20", "2026-12-10", "2026-12-20", "2026-12-24", "2026-12-31", "2027-01-05"];
-const script = join(root, "skill/pricedrop-buddy/scripts/deadline.py");
+const script = alone;
 for (const s of STORES.filter((x) => x.windowDays !== null)) {
   for (const d of dates) {
     const run = spawnSync("python3", [script, "--store", s.id, "--purchased", d, "--today", "2026-12-14", "--json"], { encoding: "utf8" });

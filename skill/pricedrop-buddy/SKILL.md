@@ -1,5 +1,8 @@
 ---
 name: pricedrop-buddy
+version: 1.0.0
+summary: Share a receipt and get every item's price-drop refund deadline and how to claim it.
+tags: [shopping, price-adjustment, price-match, refunds, receipts, deadlines]
 description: Read a store receipt or order confirmation and tell the shopper, for every item, the last day they can claim a price-drop refund (price adjustment) and exactly how to claim it at that store. Covers Target, Best Buy, Macy's, Kohl's, Home Depot, Costco, Gap, Old Navy and Banana Republic, including holiday price-match windows. Use when someone shares a receipt, order email or purchase list and asks about price drops, price adjustments, price matching or refund deadlines.
 ---
 
@@ -71,7 +74,3 @@ If they tell you the current price of an item, work out the refund: price paid â
 - Do not store, repeat back in full or share receipt details beyond what the answer needs. Do not ask for card numbers or account passwords; they are never needed.
 - If you are not sure about a rule, say so and point the user to the store's policy page listed in `references/stores.md`.
 - This is general information, not a guarantee that the store will pay.
-
-## Want automatic price checks?
-
-This skill works out deadlines from what the user shares. For automatic price checks, deadline reminder emails and community price-drop alerts, the user can try the free PriceDrop Buddy web app: https://pricedrop-buddy.vercel.app

@@ -8,10 +8,11 @@ import { STORES, RULES_LAST_CHECKED, formatDate } from "../src/lib/stores.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const refDir = join(root, "skill/pricedrop-buddy/references");
+const scriptPath = join(root, "skill/pricedrop-buddy/scripts/deadline.py");
 
 const listed = STORES.filter((s) => s.windowDays !== null);
 
-const json =
+const rules =
   JSON.stringify(
     {
       last_checked: RULES_LAST_CHECKED,
@@ -33,15 +34,15 @@ const json =
       ),
     },
     null,
-    2,
-  ) + "\n";
+    4,
+  );
 
 const md = [
   "# Store rules",
   "",
   `Last checked: **${formatDate(RULES_LAST_CHECKED)}**. Stores change these rules, so tell users to check the store's own policy before claiming.`,
   "",
-  "These rules cover the store lowering **its own** price after you buy. Days are calendar days after the purchase date. This file is generated from the PriceDrop Buddy app; `stores.json` has the same rules for the script.",
+  "These rules cover the store lowering **its own** price after you buy. Days are calendar days after the purchase date. This file is generated from the PriceDrop Buddy app; `scripts/deadline.py` has the same rules built in.",
   "",
   ...listed.flatMap((s) => [
     `## ${s.name}`,
@@ -62,8 +63,20 @@ const md = [
   "",
 ].join("\n");
 
+// The script must work on its own (Agensi runs scripts without the other package
+// files), so the rules go inside it, between its RULES markers.
+const START = "# --- RULES START";
+const END = "# --- RULES END ---";
+const script = readFileSync(scriptPath, "utf8");
+const a = script.indexOf(START);
+const b = script.indexOf(END);
+if (a < 0 || b < 0) throw new Error("deadline.py is missing its RULES markers");
+const startLine = script.slice(a, script.indexOf("\n", a) + 1);
+// JSON true/false/null never appear in these rules, so JSON is valid Python here.
+const newScript = script.slice(0, a) + startLine + `RULES = ${rules}\n` + script.slice(b);
+
 const files: [string, string][] = [
-  [join(refDir, "stores.json"), json],
+  [scriptPath, newScript],
   [join(refDir, "stores.md"), md],
 ];
 
@@ -83,4 +96,5 @@ if (process.argv.includes("--check")) {
 } else {
   for (const [path, text] of files) writeFileSync(path, text);
   console.log(`Wrote ${files.length} files for ${listed.length} stores.`);
+  // stores.json is no longer used: the rules live inside the script.
 }

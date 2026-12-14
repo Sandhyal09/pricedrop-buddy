@@ -2,7 +2,7 @@
 
 Last checked: **Dec 14, 2026**. Stores change these rules, so tell users to check the store's own policy before claiming.
 
-These rules cover the store lowering **its own** price after you buy. Days are calendar days after the purchase date. This file is generated from the PriceDrop Buddy app; `stores.json` has the same rules for the script.
+These rules cover the store lowering **its own** price after you buy. Days are calendar days after the purchase date. This file is generated from the PriceDrop Buddy app; `scripts/deadline.py` has the same rules built in.
 
 ## Best Buy
 
