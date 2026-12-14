@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { STORES } from "@/lib/stores";
+import { STORES, formatDate, openHolidays } from "@/lib/stores";
 import { Message, SetupNotice } from "@/components/notices";
 
 const STEPS = [
@@ -82,6 +82,12 @@ export default async function Home(props: PageProps<"/">) {
               <div>
                 <p className="text-lg font-bold">{s.name}</p>
                 <p className="text-sm leading-relaxed text-ink-soft">{s.note}</p>
+                {openHolidays(s).map((h) => (
+                  <p key={h.name} className="mt-1 text-sm font-bold leading-relaxed text-refund">
+                    {h.name}: bought {formatDate(h.buyFrom)} to {formatDate(h.buyTo)}, claim until{" "}
+                    {formatDate(h.claimBy)}.
+                  </p>
+                ))}
               </div>
             </li>
           ))}

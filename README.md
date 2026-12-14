@@ -146,13 +146,13 @@ tests/              unit tests (npm test) and the labelled receipt set
 
 | Store | Days to claim a lower price |
 | --- | --- |
-| Best Buy | 15 |
-| Target | 14 |
+| Best Buy | 15 (holiday 2026: bought Oct 30 to Dec 31, claim until Jan 15, 2027) |
+| Target | 14 (holiday 2026: bought Nov 1 to Dec 24, claim until Dec 24) |
 | Home Depot | 30 |
 | Costco | 30 |
 | Any other store | You enter it |
 
-Store rules live in one file: [`src/lib/stores.ts`](src/lib/stores.ts). Policies change, so always check with the store before claiming.
+Store rules live in one file: [`src/lib/stores.ts`](src/lib/stores.ts). Holiday windows are listed there too; add the new dates each fall. Policies change, so always check with the store before claiming.
 
 ## Run it yourself
 

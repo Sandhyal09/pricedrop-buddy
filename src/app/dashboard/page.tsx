@@ -15,6 +15,7 @@ import {
   daysLeft,
   formatDate,
   getStore,
+  holidayFor,
   urgency,
   type Urgency,
 } from "@/lib/stores";
@@ -109,7 +110,7 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
   const purchases = ((data ?? []) as PurchaseRow[])
     .map((p) => {
-      const deadline = claimDeadline(p.purchase_date, p.window_days);
+      const deadline = claimDeadline(p.purchase_date, p.window_days, p.store_id);
       const days = daysLeft(deadline);
       const claimed = p.status === "claimed";
       const drop =
@@ -362,7 +363,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       <>Refund claimed. Nice work.</>
                     ) : p.days >= 0 ? (
                       <>
-                        Claim by <strong>{formatDate(p.deadline)}</strong>.{" "}
+                        Claim by <strong>{formatDate(p.deadline)}</strong>
+                        {holidayFor(p.store_id, p.purchase_date)?.claimBy === p.deadline
+                          ? ` (${store.name} ${holidayFor(p.store_id, p.purchase_date)!.name})`
+                          : ""}
+                        .{" "}
                         {p.drop > 0 ? "" : store.howToClaim}
                       </>
                     ) : (
