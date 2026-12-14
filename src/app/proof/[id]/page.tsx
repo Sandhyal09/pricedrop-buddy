@@ -14,6 +14,10 @@ import {
 } from "@/lib/stores";
 import { SetupNotice } from "@/components/notices";
 import { PrintButton } from "@/components/print-button";
+import { ClaimMessage } from "@/components/claim-message";
+import { claimFacts } from "@/lib/claim-facts";
+import { claimMessage, inStoreScript } from "@/lib/claim-message";
+import { aiConfigFromEnv } from "@/lib/ai-receipt";
 
 export const metadata: Metadata = {
   title: "Proof Pack – PriceDrop Buddy™",
@@ -101,6 +105,14 @@ export default async function ProofPack(props: PageProps<"/proof/[id]">) {
       : null;
   const paid = Number(p.price_paid);
   const difference = now !== null && now < paid ? Math.round((paid - now) * 100) / 100 : 0;
+
+  // The ready-to-send claim message, in three tones, from this purchase's facts.
+  const facts = claimFacts(p, now);
+  const messages = {
+    friendly: claimMessage(facts, "friendly"),
+    short: claimMessage(facts, "short"),
+    firm: claimMessage(facts, "firm"),
+  };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -198,6 +210,17 @@ export default async function ProofPack(props: PageProps<"/proof/[id]">) {
           {formatDate(RULES_LAST_CHECKED)}. The store decides every claim.
         </p>
       </article>
+
+      {days >= 0 && (
+        <ClaimMessage
+          id={p.id}
+          now={now}
+          messages={messages}
+          script={inStoreScript(facts)}
+          howToClaim={store.howToClaim}
+          aiEnabled={aiConfigFromEnv(process.env) !== null}
+        />
+      )}
 
       <form method="get" className="mt-6 flex flex-wrap items-end gap-3 rounded-lg bg-paper p-4 print:hidden">
         <div className="min-w-48 flex-1">

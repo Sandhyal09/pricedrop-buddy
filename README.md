@@ -34,6 +34,7 @@ PriceDrop Buddy keeps the receipts, watches the prices, counts down every deadli
 | **Community Price Radar** | When one shopper (or the bot) sees a lower price, everyone else who bought the same item and is still inside the window gets an alert. Anonymous, rate-limited, and always "check it yourself". |
 | **Reminder emails** | One email per person, 3 days and 1 day before a window closes. Never sent twice. |
 | **Money tracker** | Mark a claim as refunded and watch the total you've got back grow, then share your win. |
+| **Claim message writer** | A ready-to-send message for the store's chat in three tones (friendly, short, firm), plus what to say at the counter. One tap copies it. With `AI_API_KEY` set, "Reword with AI" makes it sound natural, and the rewrite is only used if every amount, the order number and the deadline are unchanged. |
 | **Proof Pack** | One printable page per purchase: what you paid, today's price, the difference, the deadline and the store's policy. Print it, save it as a PDF or show it on your phone. |
 | **Holiday countdown** | During holiday price-match season, a banner counts down each store's last day and shows how many of your purchases get extra time. |
 | **AI assistant skill** | The same store rules as a [skill](skill/pricedrop-buddy) for Claude, Codex, Cursor and other assistants. See [Use with AI](https://pricedrop-buddy.vercel.app/ai). |

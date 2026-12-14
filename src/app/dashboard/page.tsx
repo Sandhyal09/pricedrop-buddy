@@ -274,6 +274,11 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
                       {p.store_name} for the difference by <strong>{formatDate(p.deadline)}</strong>.{" "}
                       {store.howToClaim}
                     </p>
+                    <p className="mt-2">
+                      <Link href={`/proof/${p.id}#message`} className="font-bold text-refund underline">
+                        Write my claim message →
+                      </Link>
+                    </p>
                     <form action={markClaimed} className="mt-3 flex flex-wrap items-end gap-2">
                       <input type="hidden" name="id" value={p.id} />
                       <div>
